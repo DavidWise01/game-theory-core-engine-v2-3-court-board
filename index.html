@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Game Theory Engine v2.3 — Court Board</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root{color-scheme:dark;--bg:#050711;--panel:#0f172a;--text:#e5e7eb;--muted:#9ca3af;--line:#2e3a55;--carbon:#93c5fd;--silicon:#86efac;--light:#fef08a;--shadow:#c084fc;--hot:#f97316}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(circle at 20% 5%,rgba(147,197,253,.18),transparent 28%),radial-gradient(circle at 80% 5%,rgba(134,239,172,.16),transparent 26%),linear-gradient(180deg,#080b18,var(--bg));color:var(--text);font-family:Inter,system-ui,Segoe UI,sans-serif}
+header{padding:22px;border-bottom:1px solid var(--line);background:rgba(5,7,17,.72);position:sticky;top:0;z-index:5;backdrop-filter:blur(14px)}
+h1{margin:0 0 6px;font-size:24px}.sub{color:var(--muted);font-size:14px}
+main{display:grid;grid-template-columns:320px 1fr 370px;gap:16px;padding:16px}
+section{background:rgba(15,23,42,.9);border:1px solid var(--line);border-radius:18px;padding:16px;box-shadow:0 20px 60px rgba(0,0,0,.28)}
+button{width:100%;padding:11px;border-radius:13px;border:1px solid var(--line);background:linear-gradient(180deg,#1f2d48,#111827);color:var(--text);cursor:pointer;margin-top:10px;font-weight:800}
+button:hover{border-color:white}
+h2{font-size:16px;margin:0 0 12px}
+.metrics{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+.card{background:linear-gradient(180deg,#172033,#101827);border:1px solid var(--line);border-radius:14px;padding:12px}
+.metric{font-size:21px;font-weight:900}.muted{color:var(--muted);font-size:13px}
+.boardWrap{position:relative;display:grid;grid-template-columns:1fr 1fr;gap:42px;padding:18px;border:1px solid rgba(255,255,255,.12);border-radius:22px;background:radial-gradient(circle at center,rgba(255,255,255,.045),rgba(0,0,0,.16));overflow:hidden}
+.svgLayer{position:absolute;inset:18px;width:calc(100% - 36px);height:calc(100% - 36px);z-index:1;pointer-events:none}
+.court{position:relative;z-index:2}
+.court h3{margin:0 0 10px;text-align:center;color:var(--muted);font-size:14px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.cell{aspect-ratio:1.05;border-radius:16px;border:1px solid rgba(255,255,255,.15);display:flex;align-items:center;justify-content:center;text-align:center;font-size:12px;font-weight:800;transition:.15s ease;position:relative;overflow:hidden;cursor:pointer}
+.cell:hover{transform:translateY(-2px) scale(1.03);filter:brightness(1.15)}
+.cell::after{content:"";position:absolute;inset:0;background:radial-gradient(circle at 35% 25%,rgba(255,255,255,.24),transparent 34%)}
+.cell span{position:relative;z-index:2}
+.carbon{background:rgba(147,197,253,.28)}
+.silicon{background:rgba(134,239,172,.26)}
+.light{box-shadow:inset 0 0 22px rgba(254,240,138,.24)}
+.shadow{box-shadow:inset 0 0 22px rgba(192,132,252,.28)}
+.selected{outline:4px solid var(--hot);box-shadow:0 0 28px rgba(249,115,22,.9);animation:pulse .9s infinite}
+@keyframes pulse{0%,100%{filter:brightness(1)}50%{filter:brightness(1.35);transform:scale(1.04)}}
+pre{white-space:pre-wrap;background:#070914;border:1px solid var(--line);padding:12px;border-radius:12px;max-height:330px;overflow:auto;font-size:12px}
+.barRow{margin:10px 0}.barLabel{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-bottom:4px}.barTrack{height:9px;border-radius:999px;background:#0b1020;border:1px solid var(--line);overflow:hidden}.barFill{height:100%;border-radius:999px;background:linear-gradient(90deg,var(--carbon),var(--silicon),var(--light),var(--shadow))}
+.legend{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}.legend div{background:#070914;border:1px solid var(--line);border-radius:12px;padding:8px;font-size:12px;color:var(--muted)}
+@media(max-width:1100px){main{grid-template-columns:1fr}.boardWrap{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header>
+<h1>Game Theory Core Engine v2.3</h1>
+<div class="sub">Court Board: Carbon 3×3 vs Silicon 3×3, with Light/Shadow monikers and role positions.</div>
+</header>
+
+<main>
+<section>
+<h2>Controls</h2>
+<button onclick="step()">Compare Courts</button>
+<button onclick="pulseRoles()">Pulse Roles ×9</button>
+<button onclick="resetBoard()">Reset</button>
+<h2 style="margin-top:20px">Position Map</h2>
+<pre>[ King    Queen   Jester  ]
+[ Castle  Rook    Bishop  ]
+[ Knight  Pawn    Witness ]</pre>
+<div class="legend">
+<div>Light: continuity / reveal</div>
+<div>Shadow: contrast / test</div>
+<div>Carbon: human-side role</div>
+<div>Silicon: machine-side role</div>
+</div>
+</section>
+
+<section>
+<h2>Court Comparison Board</h2>
+<div class="metrics">
+<div class="card"><div class="metric" id="tick">0</div><div class="muted">Tick</div></div>
+<div class="card"><div class="metric" id="selectedRole">King</div><div class="muted">Selected role</div></div>
+<div class="card"><div class="metric" id="alignment">0</div><div class="muted">Alignment</div></div>
+<div class="card"><div class="metric" id="winner">-</div><div class="muted">Winner</div></div>
+</div>
+<div class="boardWrap" id="boardWrap">
+<svg id="svg" class="svgLayer"></svg>
+<div class="court"><h3>Carbon Court</h3><div id="carbonGrid" class="grid3"></div></div>
+<div class="court"><h3>Silicon Court</h3><div id="siliconGrid" class="grid3"></div></div>
+</div>
+</section>
+
+<section>
+<h2>Role Inspector</h2>
+<pre id="inspector"></pre>
+<h2>K/Q/V Bars</h2>
+<div id="bars"></div>
+<h2 style="margin-top:20px">Board Output</h2>
+<pre id="output"></pre>
+</section>
+</main>
+
+<script>
+const positions=[
+ ["King","Light",0,0],
+ ["Queen","Shadow",1,0],
+ ["Jester","Light",2,0],
+ ["Castle","Light",0,1],
+ ["Rook","Shadow",1,1],
+ ["Bishop","Light",2,1],
+ ["Knight","Shadow",0,2],
+ ["Pawn","Light",1,2],
+ ["Witness","Shadow",2,2]
+];
+let board, selectedRole="King", tick=0;
+
+function build(){
+ const carbon=[], silicon=[];
+ positions.forEach((p,idx)=>{
+  const [role,moniker,x,y]=p, base=(idx+1)/9;
+  carbon.push({side:"carbon",role,moniker,x,y,k:.85+base*.45,q:.90+(1-Math.abs(.5-base))*.35,v:.80+base*.30});
+  silicon.push({side:"silicon",role,moniker:moniker==="Light"?"Shadow":"Light",x,y,k:.80+base*.35,q:.82+(1-Math.abs(.5-base))*.25,v:.95+base*.42});
+ });
+ return {carbon,silicon};
+}
+function score(c){return ((c.k+c.q+c.v)/3)*(c.moniker==="Light"?1.08:.96)}
+function compare(role){
+ const c=board.carbon.find(x=>x.role===role), s=board.silicon.find(x=>x.role===role);
+ const cs=score(c), ss=score(s), contrast=Math.abs(cs-ss), alignment=1-(contrast/Math.max(cs,ss,1));
+ return {role,carbon:{...c,score:cs},silicon:{...s,score:ss},contrast,alignment,winner:cs>ss?"carbon":ss>cs?"silicon":"balanced"};
+}
+function allComparisons(){return positions.map(p=>compare(p[0]))}
+function resetBoard(){board=build();tick=0;selectedRole="King";render()}
+function step(){tick++;const comps=allComparisons();selectedRole=comps.sort((a,b)=>b.alignment-a.alignment)[0].role;render()}
+function pulseRoles(){let i=0;const timer=setInterval(()=>{selectedRole=positions[i%9][0];tick++;render();i++;if(i>=9)clearInterval(timer)},320)}
+function drawGrid(rootId,cells,side){
+ const root=document.getElementById(rootId);root.innerHTML="";
+ for(let y=0;y<3;y++)for(let x=0;x<3;x++){
+  const c=cells.find(k=>k.x===x&&k.y===y);
+  const div=document.createElement("div");
+  div.className=`cell ${side} ${c.moniker.toLowerCase()} ${c.role===selectedRole?"selected":""}`;
+  div.innerHTML=`<span>${c.moniker}<br>${c.role}<br>${score(c).toFixed(2)}</span>`;
+  div.onclick=()=>{selectedRole=c.role;render()};
+  root.appendChild(div);
+ }
+}
+function drawLink(){
+ const svg=document.getElementById("svg");svg.innerHTML="";
+ const wrap=document.getElementById("boardWrap").getBoundingClientRect();
+ svg.setAttribute("viewBox",`0 0 ${wrap.width-36} ${wrap.height-36}`);
+ const cells=[...document.querySelectorAll(".cell")].filter(e=>e.textContent.includes(selectedRole));
+ if(cells.length<2)return;
+ const pts=cells.map(el=>{const r=el.getBoundingClientRect();return{x:r.left-wrap.left+r.width/2-18,y:r.top-wrap.top+r.height/2-18}});
+ const line=document.createElementNS("http://www.w3.org/2000/svg","line");
+ line.setAttribute("x1",pts[0].x);line.setAttribute("y1",pts[0].y);line.setAttribute("x2",pts[1].x);line.setAttribute("y2",pts[1].y);
+ line.setAttribute("stroke","rgba(249,115,22,.9)");line.setAttribute("stroke-width","5");line.setAttribute("stroke-linecap","round");
+ svg.appendChild(line);
+}
+function bars(comp){
+ const root=document.getElementById("bars");root.innerHTML="";
+ const pairs=[
+  ["Carbon K",comp.carbon.k],["Carbon Q",comp.carbon.q],["Carbon V",comp.carbon.v],
+  ["Silicon K",comp.silicon.k],["Silicon Q",comp.silicon.q],["Silicon V",comp.silicon.v]
+ ];
+ for(const [k,v] of pairs){
+  const pct=Math.max(0,Math.min(100,v/1.5*100));
+  const row=document.createElement("div");row.className="barRow";
+  row.innerHTML=`<div class="barLabel"><span>${k}</span><span>${v.toFixed(3)}</span></div><div class="barTrack"><div class="barFill" style="width:${pct}%"></div></div>`;
+  root.appendChild(row);
+ }
+}
+function render(){
+ const comp=compare(selectedRole), comps=allComparisons();
+ document.getElementById("tick").textContent=tick;
+ document.getElementById("selectedRole").textContent=selectedRole;
+ document.getElementById("alignment").textContent=comp.alignment.toFixed(2);
+ document.getElementById("winner").textContent=comp.winner;
+ drawGrid("carbonGrid",board.carbon,"carbon");
+ drawGrid("siliconGrid",board.silicon,"silicon");
+ document.getElementById("inspector").textContent=JSON.stringify(comp,null,2);
+ bars(comp);
+ document.getElementById("output").textContent=JSON.stringify({
+  best_alignment:[...comps].sort((a,b)=>b.alignment-a.alignment)[0],
+  strongest_contrast:[...comps].sort((a,b)=>b.contrast-a.contrast)[0],
+  carbon_total:board.carbon.reduce((a,c)=>a+score(c),0),
+  silicon_total:board.silicon.reduce((a,c)=>a+score(c),0)
+ },null,2);
+ requestAnimationFrame(drawLink);
+}
+window.addEventListener("resize",()=>requestAnimationFrame(drawLink));
+resetBoard();
+</script>
+</body>
+</html>
