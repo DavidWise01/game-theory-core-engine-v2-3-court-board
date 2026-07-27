@@ -1,9 +1,9 @@
 ROOT0-DLW-CHAIN-v1
 index : 200
 slug  : game-theory-core-engine-v2-3-court-board
-seal  : eb832ae5e8c3bc4c03a1c68a1beb11ac0e5a526273299179873e18fc95ccbca4
-prev  : b0bd633296944adf3fe889db523dbccf42eec13461c98c8ede7d669fa28ddd9e
-link  : 9d76258a6105058687707bc565807cd52adb77eec4b76e91eae9a8e70f4431fd
-head  : 13f9ace173ef2e60af38912ba329b4afcb5a38b84a0e4495e8d30327f8c99cc2
+seal  : f1a61012232470d91165bc8c927750f474d163cd52cdf721a0c95f78c7b00557
+prev  : 177bb456a80b5dacb76d271cffd0a38a23121401f230cd6aa120f564aea4c4c6
+link  : a8be82d997d3810065cc80799bbc42dbf6d30da1e0490aa9f5e472252f63615e
+head  : c4d41afeaef76470528856d54d86cf480a0e1c2fc8ebc60fbb9eb8e442585f2b
 
 — the tether: link = sha256(index|slug|seal|prev). the chain head commits to the whole corpus.
